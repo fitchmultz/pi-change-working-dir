@@ -104,7 +104,6 @@ const previewError = (
 };
 try {
   await session.bindExtensions({ onError: (error) => assert.fail(error.error) });
-  // oxlint-disable-next-line no-useless-undefined -- QX-003: signal is a required `AbortSignal | undefined` parameter.
   const ctx = session.extensionRunner.createToolContext("test", undefined);
   const changeDirDef = session.getToolDefinition("change_dir");
   assert.ok(changeDirDef, "change_dir is registered");
@@ -115,8 +114,9 @@ try {
   const args = { path: requested, edits: [{ oldText: "old text", newText: "new text" }] };
   type Ui = ConstructorParameters<typeof ToolExecutionComponent>[5];
   const uiStub = {
-    // oxlint-disable-next-line no-empty-function -- QX-006: the component only needs the hook to exist.
-    requestRender() {},
+    requestRender() {
+      // The fixture renders the component explicitly.
+    },
   };
   // oxlint-disable-next-line no-unsafe-type-assertion -- QX-005: rendering-only stub of the wide TUI parameter.
   const ui: Ui = uiStub as Ui;

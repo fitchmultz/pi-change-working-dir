@@ -90,7 +90,6 @@ async function execute(name: string, input: Record<string, unknown>, signal?: Ab
     await admit(name, input),
     signal,
     undefined,
-    // oxlint-disable-next-line no-useless-undefined -- QX-003: signal is a required `AbortSignal | undefined` parameter.
     session.extensionRunner.createToolContext("test", undefined),
   );
 }
@@ -136,7 +135,6 @@ try {
       input,
       undefined,
       undefined,
-      // oxlint-disable-next-line no-useless-undefined -- QX-003: signal is a required `AbortSignal | undefined` parameter.
       session.extensionRunner.createToolContext("test", undefined),
     );
     if (name === "read") {
@@ -291,7 +289,6 @@ try {
           { path: `fallback${space}space.txt` },
           undefined,
           undefined,
-          // oxlint-disable-next-line no-useless-undefined -- QX-003: signal is a required `AbortSignal | undefined` parameter.
           session.extensionRunner.createToolContext("test", undefined),
         ),
       ),
@@ -348,7 +345,6 @@ try {
   }
 
   // Native factories retain FIFO acquisition and their publisher under held locks.
-  // oxlint-disable-next-line no-useless-undefined -- QX-003: signal is a required `AbortSignal | undefined` parameter.
   const ctx = session.extensionRunner.createToolContext("test", undefined);
   for (const adapted of [false, true]) {
     const write = adapted ? definition("write") : createWriteToolDefinition(root);
@@ -541,7 +537,6 @@ try {
         pending,
         controller.signal,
         undefined,
-        // oxlint-disable-next-line no-useless-undefined -- QX-003: signal is a required `AbortSignal | undefined` parameter.
         session.extensionRunner.createToolContext("test", undefined),
       ),
     /abort/i,
@@ -553,7 +548,6 @@ try {
     pending,
     undefined,
     undefined,
-    // oxlint-disable-next-line no-useless-undefined -- QX-003: signal is a required `AbortSignal | undefined` parameter.
     session.extensionRunner.createToolContext("test", undefined),
   );
   assert.equal(readFileSync(join(expectedDir, "new/nested/file"), "utf8"), "NEW");

@@ -420,7 +420,6 @@ export function createToolBinder(selection: Selection): ToolBinder {
     const nativeResult = native.renderResult;
     return {
       ...native,
-      // oxlint-disable-next-line max-params -- QX-002: the host tool execute signature fixes five positional parameters.
       async execute(id, value, signal, onUpdate, ctx) {
         return runWrapped<TParams, TDetails>(deps, definition, {
           id,

@@ -117,7 +117,6 @@ async function execute(session: Session, name: string, args: Record<string, unkn
     input,
     undefined,
     undefined,
-    // oxlint-disable-next-line no-useless-undefined -- QX-003: signal is a required `AbortSignal | undefined` parameter.
     session.extensionRunner.createToolContext("test", undefined),
   );
 }
@@ -186,7 +185,6 @@ try {
         { path: other },
         cancelled.signal,
         undefined,
-        // oxlint-disable-next-line no-useless-undefined -- QX-003: signal is a required `AbortSignal | undefined` parameter.
         session.extensionRunner.createToolContext("cancelled", undefined),
       ),
     /abort/i,
@@ -215,7 +213,6 @@ try {
     "base64",
   );
   writeFileSync(join(target, "pixel.png"), image);
-  // oxlint-disable-next-line no-useless-undefined -- QX-003: signal is a required `AbortSignal | undefined` parameter.
   const nativeContext = session.extensionRunner.createToolContext("native-image", undefined);
   // oxlint-disable-next-line no-unsafe-type-assertion -- QX-005: Object.create returns any.
   const nativeAtTarget = Object.create(nativeContext, {
@@ -293,7 +290,6 @@ try {
     invocation.input,
     undefined,
     undefined,
-    // oxlint-disable-next-line no-useless-undefined -- QX-003: signal is a required `AbortSignal | undefined` parameter.
     session.extensionRunner.createToolContext("test", undefined),
   );
   stopPolicy();
@@ -372,7 +368,6 @@ try {
   await execute(session, "change_dir", { path: target });
   await session.reload();
   assert.throws(() => query(api, session), /stale/, "old event-bus API is invalidated on reload");
-  // oxlint-disable-next-line no-useless-undefined -- QX-003: signal is a required `AbortSignal | undefined` parameter.
   const ctx = session.extensionRunner.createToolContext("test", undefined);
   assert.equal(ctx.cwd, origin);
   assert.match(text(await execute(session, "read", { path: "same.txt" })), /TARGET/);

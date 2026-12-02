@@ -10,5 +10,5 @@
 
 ## Lint, format, and code quality
 
-- This repository follows the Strict Oxlint and Oxfmt Engineering Standard v5.1.2; the adopted copy is `docs/quality/strict-oxlint-oxfmt-5.1.2.md` and the adoption record is `docs/quality/adoption.md`. `.oxlintrc.json` and `.oxfmtrc.json` carry that configuration, `docs/quality/quality-exceptions.md` holds recorded exceptions, and `npm run policy:check` fails when the effective configuration, tool floors, source coverage, or the suppression-directive inventory drifts. Rule and option changes are policy decisions.
-- `npm run check` is the acceptance gate; gates run independently through `scripts/run-gates.ts` so one failure cannot hide another. Findings are fixed in code; a relaxation requires an evidence-backed quality exception under the standard's section 2.
+- Follow the [Strict Oxlint and Oxfmt Engineering Standard](https://fitchhub.com/standards/oxlint-oxfmt.md). See [the adoption record](docs/quality/adoption.md) and [local quality exceptions](docs/quality/quality-exceptions.md).
+- `npm run check` is the acceptance gate. Each gate runs independently. A relaxation requires evidence under Section 2 of the standard.

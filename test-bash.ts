@@ -14,6 +14,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import type { BashOperations, ExtensionFactory } from "@earendil-works/pi-coding-agent";
+import { Type, type Static } from "typebox";
+import { Check } from "typebox/value";
 
 type OutputCallbacks = {
   onData: (data: Buffer, source: "stdout" | "stderr") => void;
@@ -148,16 +150,19 @@ try {
       `${target}\nkept\nproject:${target}\n${session.sessionId}`,
     );
     if (backgroundFactory) {
-      type BackgroundJob = {
-        id: string;
-        cwd: string;
-        status: string;
-        logFile: string;
-        exitCode?: number;
+      const backgroundJob = Type.Object({
+        id: Type.String(),
+        cwd: Type.String(),
+        status: Type.String(),
+        logFile: Type.String(),
+        exitCode: Type.Optional(Type.Union([Type.Number(), Type.Null()])),
+      });
+      type BackgroundJob = Static<typeof backgroundJob>;
+      const jobRecord = (output: string): BackgroundJob => {
+        const value: unknown = JSON.parse(output);
+        assert.ok(Check(backgroundJob, value), `Invalid background job: ${output}`);
+        return value;
       };
-      const jobRecord = (output: string): BackgroundJob =>
-        // oxlint-disable-next-line no-unsafe-type-assertion -- QX-005: parsed JSON cast to the polled record.
-        JSON.parse(output) as BackgroundJob;
       const awaitCompletion = async (id: string): Promise<BackgroundJob> => {
         let job = jobRecord(await execute("background_command", { action: "status", id }));
         for (let attempt = 0; ["starting", "running"].includes(job.status); attempt += 1) {
@@ -466,7 +471,6 @@ try {
       mode: "print",
       onError: (error) => assert.fail(error.error),
     });
-    // oxlint-disable-next-line no-useless-undefined -- QX-003: signal is a required `AbortSignal | undefined` parameter.
     const context = untrusted.session.extensionRunner.createToolContext("trust", undefined);
     const untrustedChangeDir = untrusted.session.getToolDefinition("change_dir");
     assert.ok(untrustedChangeDir, "change_dir is registered");

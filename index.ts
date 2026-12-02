@@ -321,7 +321,6 @@ function registerChangeDir(pi: ExtensionAPI, selection: ReturnType<typeof create
     ),
     constrainedSampling: { type: "json_schema", strict: "prefer" },
     executionMode: "sequential",
-    // oxlint-disable-next-line max-params -- QX-002: the host tool execute signature fixes five positional parameters.
     async execute(_id, params, signal, _onUpdate, ctx) {
       signal?.throwIfAborted();
       const cwd = selection.change(params.path, ctx);
