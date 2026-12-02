@@ -2,16 +2,19 @@
   "name": "pi-change-working-dir",
   "version": "0.6.0",
   "description": "Let Pi agents change their working directory mid-session (worktrees, monorepos) without restarting.",
-  "type": "module",
+  "keywords": [
+    "pi-extension",
+    "pi-package"
+  ],
+  "homepage": "https://github.com/fitchmultz/pi-change-working-dir#readme",
+  "bugs": {
+    "url": "https://github.com/fitchmultz/pi-change-working-dir/issues"
+  },
   "license": "MIT",
   "author": "Mitch Fultz (https://github.com/fitchmultz)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/fitchmultz/pi-change-working-dir.git"
-  },
-  "homepage": "https://github.com/fitchmultz/pi-change-working-dir#readme",
-  "bugs": {
-    "url": "https://github.com/fitchmultz/pi-change-working-dir/issues"
   },
   "files": [
     "index.ts",
@@ -24,10 +27,7 @@
     "CHANGELOG.md",
     "LICENSE"
   ],
-  "keywords": [
-    "pi-package",
-    "pi-extension"
-  ],
+  "type": "module",
   "scripts": {
     "test": "node --test --test-concurrency=1 \"test*.ts\"",
     "typecheck": "tsc",
@@ -43,14 +43,20 @@
     "check:compat": "node scripts/run-gates.ts check:lock policy:check format:check lint typecheck test",
     "prepublishOnly": "npm run check"
   },
-  "engines": {
-    "node": ">=24.22.3 <25 || >=26.13.1"
-  },
-  "packageManager": "npm@12.2.0",
-  "pi": {
-    "extensions": [
-      "./index.ts"
-    ]
+  "devDependencies": {
+    "@earendil-works/pi-agent-core": "1.7.0",
+    "@earendil-works/pi-ai": "1.7.0",
+    "@earendil-works/pi-coding-agent": "1.7.0",
+    "@earendil-works/pi-tui": "1.7.0",
+    "@types/node": "24.19.1",
+    "@types/semver": "7.8.0",
+    "oxc-parser": "0.156.0",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
+    "semver": "7.8.6",
+    "tsrs": "7.1.0-beta.tsrs8",
+    "typebox": "1.3.27",
+    "typescript": "7.0.2"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
@@ -68,19 +74,13 @@
       "optional": true
     }
   },
-  "devDependencies": {
-    "@earendil-works/pi-agent-core": "1.7.0",
-    "@earendil-works/pi-ai": "1.7.0",
-    "@earendil-works/pi-coding-agent": "1.7.0",
-    "@earendil-works/pi-tui": "1.7.0",
-    "@types/node": "24.19.1",
-    "@types/semver": "7.8.0",
-    "oxc-parser": "0.156.0",
-    "oxfmt": "0.79.0",
-    "oxlint": "1.94.0",
-    "semver": "7.8.6",
-    "tsrs": "7.1.0-beta.tsrs2",
-    "typebox": "1.3.27",
-    "typescript": "7.0.2"
+  "engines": {
+    "node": ">=24.22.3 <25 || >=26.13.1"
+  },
+  "packageManager": "npm@12.2.0",
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
   }
 }

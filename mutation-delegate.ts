@@ -95,45 +95,24 @@ export function mutationDelegate(call: {
     await writeFile(publishedTarget, content, "utf8");
   };
   if (name === "write") {
-    return writeDelegate({ cwd, path, delegatedPath, publish });
-  }
-  return editDelegate({ cwd, path, delegatedPath, publish, showTarget, signal });
-}
-
-function writeDelegate(call: {
-  cwd: string;
-  path: string;
-  delegatedPath: string;
-  publish: (absolutePath: string, content: string) => Promise<void>;
-}): DelegatedExecution {
-  const { cwd, path, delegatedPath, publish } = call;
-  const definition = createWriteToolDefinition(cwd, {
-    operations: {
-      mkdir: async (_dir: string) => {
-        await mkdir(dirname(path), { recursive: true });
+    const definition = createWriteToolDefinition(cwd, {
+      operations: {
+        mkdir: async () => {
+          await mkdir(dirname(path), { recursive: true });
+        },
+        writeFile: publish,
       },
-      writeFile: publish,
-    },
-  });
-  return {
-    delegatedPath,
-    execute: async (id, params, delegateSignal, delegateCtx) => {
-      const input = { ...writeArguments(params), path: delegatedPath };
-      // The native write factory never invokes onUpdate; undefined occupies its mid-signature slot.
-      return definition.execute(id, input, delegateSignal, undefined, delegateCtx);
-    },
-  };
-}
+    });
+    return {
+      delegatedPath,
+      execute: async (id, params, delegateSignal, delegateCtx) => {
+        const input = { ...writeArguments(params), path: delegatedPath };
+        // The native write factory never invokes onUpdate.
+        return definition.execute(id, input, delegateSignal, undefined, delegateCtx);
+      },
+    };
+  }
 
-function editDelegate(call: {
-  cwd: string;
-  path: string;
-  delegatedPath: string;
-  publish: (absolutePath: string, content: string) => Promise<void>;
-  showTarget: (shown?: string) => void;
-  signal: AbortSignal | undefined;
-}): DelegatedExecution {
-  const { cwd, path, delegatedPath, publish, showTarget, signal } = call;
   try {
     statSync(path);
     showTarget(fileTarget(path));
@@ -159,7 +138,7 @@ function editDelegate(call: {
     delegatedPath,
     execute: async (id, params, delegateSignal, delegateCtx) => {
       const input = { ...editArguments(params), path: delegatedPath };
-      // The native edit factory never invokes onUpdate; undefined occupies its mid-signature slot.
+      // The native edit factory never invokes onUpdate.
       return definition.execute(id, input, delegateSignal, undefined, delegateCtx);
     },
   };

@@ -325,16 +325,16 @@ async function makeSession(
     getPrompts: () => ({ prompts: [], diagnostics: [] }),
     getThemes: () => ({ themes: [], diagnostics: [] }),
     getAgentsFiles: () => ({ agentsFiles: [] }),
-    // oxlint-disable-next-line no-useless-undefined -- QX-003: the loader contract requires a `string | undefined` return.
     getSystemPrompt: () => undefined,
-    // oxlint-disable-next-line no-useless-undefined -- QX-003: the loader contract requires a `string | undefined` return.
     getSystemPromptSource: () => undefined,
     getAppendSystemPrompt: () => [],
     getAppendSystemPromptSources: () => [],
-    // oxlint-disable-next-line no-empty-function -- QX-006: the loader contract mandates a no-op here.
-    extendResources() {},
-    // oxlint-disable-next-line no-empty-function -- QX-006: the loader contract mandates a no-op here.
-    async reload() {},
+    extendResources() {
+      // This fixture has no resources to extend.
+    },
+    async reload() {
+      // This fixture's resources are fixed.
+    },
   };
   const credentials = AuthStorage.inMemory();
   for (const { provider } of [model, gemini, bedrock]) {
@@ -389,8 +389,9 @@ async function makeSession(
     extensionRunnerRef: ref,
     sessionStartEvent: { type: "session_start", reason },
   });
-  // oxlint-disable-next-line no-empty-function -- QX-006: the test ignores subscription events.
-  session.subscribe(() => {});
+  session.subscribe(() => {
+    // The fixture needs a subscriber but makes assertions on provider requests.
+  });
   await session.bindExtensions({ onError: (error) => errors.push(error) });
   return session;
 }
