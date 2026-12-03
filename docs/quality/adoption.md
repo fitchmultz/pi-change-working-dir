@@ -5,7 +5,7 @@
 ## Runtimes and toolchain
 
 - Node.js 24.22.3 or later in the 24.x line, or 26.13.1 and later. The manifest pins npm 12.2.0. Dependencies resolve from the public npm registry.
-- Official Pi 1.7.0 and later, plus the maintained Fitch Pi fork. The official 1.7.0 SDK is the development pin. Shared CI checks the latest official release and the current fork `main` on Linux and macOS.
+- Official Pi 1.8.0 and later, plus the maintained Fitch Pi fork. The official 1.8.0 SDK is the development pin. Shared CI checks the latest official release and the current fork `main` on Linux and macOS.
 
 | Tool       | Installed version | Role                                              |
 | ---------- | ----------------- | ------------------------------------------------- |
