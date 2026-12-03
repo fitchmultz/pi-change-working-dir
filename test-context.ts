@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import type { AssistantMessage, Message, ToolResultMessage } from "@earendil-works/pi-ai";
 import type {
   AgentSession as Session,
+  ContextWithSystemEvent,
   CustomEntry,
   CustomMessageEntry,
   ExtensionContext,
@@ -39,6 +40,7 @@ const {
   fauxToolCall,
   getCurrentSystemPrompt,
   getCurrentTools,
+  getSystemMessageText,
   createAssistantMessageEventStream,
   collapseSystemMessages,
   normalizeContext,
@@ -84,6 +86,7 @@ let compactFrom: string | undefined;
 /** Stands for a system message that the host or another extension keeps directly after the leading one. */
 const leadingNote: Message = { role: "system", content: "Another leading note.", timestamp: 0 };
 let withLeadingNote = false;
+let opaqueHeadPrompt: string | undefined;
 /** The number of kept messages of the compaction that `asSummaryBlockContext` presents with a block. */
 let summaryBlockKept: number | undefined;
 /**
@@ -113,6 +116,30 @@ function asSummaryBlockContext<T extends { role: string }>(context: T[], kept: n
     ...context.slice(afterSummary, afterSummary + kept),
     item(context, summary),
     ...context.slice(afterSummary + kept),
+  ];
+}
+
+function asOpaqueHeadContext(
+  context: ContextWithSystemEvent["messages"],
+  forced: string | undefined,
+): ContextWithSystemEvent["messages"] {
+  if (forced === undefined) {
+    return context;
+  }
+  const firstSystem = context.findIndex((message) => message.role === "system");
+  const systemHead = firstSystem === -1 ? undefined : context[firstSystem];
+  if (systemHead?.role !== "system") {
+    return context;
+  }
+  return [
+    ...context.slice(0, firstSystem),
+    {
+      role: "system",
+      content: forced,
+      ...(systemHead.toolsAdded === undefined ? {} : { toolsAdded: systemHead.toolsAdded }),
+      timestamp: systemHead.timestamp,
+    },
+    ...context.slice(firstSystem + 1),
   ];
 }
 const manager = SessionManager.inMemory(cwd);
@@ -186,9 +213,10 @@ const factory: ExtensionFactory = (pi) => {
       summaryBlockKept === undefined
         ? event.messages
         : asSummaryBlockContext(event.messages, summaryBlockKept);
+    const withHead = asOpaqueHeadContext(hostMessages, opaqueHeadPrompt);
     const transcript = withLeadingNote
-      ? [item(hostMessages, 0), leadingNote, ...hostMessages.slice(1)]
-      : hostMessages;
+      ? [item(withHead, 0), leadingNote, ...withHead.slice(1)]
+      : withHead;
     originalMessages = transcript;
     originalCopy = structuredClone(transcript);
     for (const message of transcript) {
@@ -357,7 +385,9 @@ async function makeSession(
       ref.current ? ref.current.emitContext(prompt) : Promise.resolve(prompt),
     streamFn: (_model, context) => {
       requests.push(structuredClone(context.messages));
-      assert.ok(getCurrentSystemPrompt(context.messages).includes(unrelatedSection));
+      assert.ok(
+        getCurrentSystemPrompt(context.messages).includes(opaqueHeadPrompt ?? unrelatedSection),
+      );
       assert.deepEqual(
         getCurrentTools(context.messages)
           .map((tool) => tool.name)
@@ -1094,6 +1124,22 @@ try {
   checks.push(
     "Bedrock gets user-role directory updates and keeps its leading prompt through change_dir and compaction",
   );
+
+  session.dispose();
+  manager.newSession();
+  opaqueHeadPrompt = "Exact opaque forced system prompt.";
+  try {
+    session = await makeSession();
+    await session.prompt(`/cwd ${next}`);
+    await session.prompt("run under an opaque forced system prompt");
+    const forcedHead = item(current(), 0);
+    assert.equal(forcedHead.role, "system");
+    assert.equal(forcedHead.sections, undefined);
+    assert.equal(getSystemMessageText(forcedHead), opaqueHeadPrompt);
+    checks.push("opaque forced system prompt head message stays untouched without sections.cwd");
+  } finally {
+    opaqueHeadPrompt = undefined;
+  }
 
   assert.deepEqual(errors, []);
   console.log(

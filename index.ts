@@ -180,9 +180,7 @@ function createInstaller(
         return;
       }
       toolsInstalled = true;
-      const settings = SettingsManager.create(ctx.cwd, undefined, {
-        projectTrusted: ctx.isProjectTrusted(),
-      });
+      const settings = SettingsManager.inMemory(pi.getSettings());
       shell.configure(settings);
       const nativeTools = new Set(
         pi
