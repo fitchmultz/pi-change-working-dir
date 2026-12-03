@@ -38,7 +38,7 @@ Load this extension before path-policy extensions. Default native tool paths are
 
 On both 1.0 targets, `user_bash` is first-handler-wins. An earlier custom handler retains its executor and owns its directory handling. Explicit parallel wrappers and independent custom backends retain their own scheduling contracts.
 
-On Pi 1.8 and later, default adapters read the host's merged effective settings through `pi.getSettings()` (including in-memory SDK settings, CLI overrides, and project trust) and refresh on reload; older hosts fall back to reading the original project's CLI file settings. Custom base executors remain outside these adapters. A direct official SDK `session.executeBash()` call bypasses extension `user_bash`; SDK hosts should pass their own directory-aware operations or invoke the registered tool.
+Default adapters read the host's merged effective settings through `pi.getSettings()` (including in-memory SDK settings, CLI overrides, custom `agentDir`, and project trust) and refresh on reload. Custom base executors remain outside these adapters. A direct official SDK `session.executeBash()` call bypasses extension `user_bash`; SDK hosts should pass their own directory-aware operations or invoke the registered tool.
 
 ## Extension integration
 
