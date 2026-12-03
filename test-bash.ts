@@ -198,6 +198,20 @@ try {
         }
         return job;
       };
+      let unsubscribeWakeup: (() => void) | undefined;
+      const wakeupStarted = new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          unsubscribeWakeup?.();
+          reject(new Error("Timed out waiting for background_command completion wakeup"));
+        }, 5000);
+        unsubscribeWakeup = session.subscribe((event) => {
+          if (event.type === "agent_start") {
+            clearTimeout(timer);
+            unsubscribeWakeup?.();
+            resolve();
+          }
+        });
+      });
       const started = jobRecord(
         await execute("background_command", {
           action: "start",
@@ -230,8 +244,12 @@ try {
         );
         await execute("change_dir", { path: target });
       }
-      await delay(50);
-      await session.abort();
+      try {
+        await wakeupStarted;
+      } finally {
+        unsubscribeWakeup?.();
+        await session.abort();
+      }
       console.log(
         "ok: real host background child captures selected cwd and completes without a leaked job",
       );
