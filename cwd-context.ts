@@ -204,6 +204,25 @@ function startsWithSummaryBlock(first: object): boolean {
   return "providerSummary" in first && first.providerSummary !== undefined;
 }
 
+/** Keep an opaque forced prompt untouched; otherwise pin the session's initial cwd section. */
+function leadingSystem(
+  first: Extract<Messages[number], { role: "system" }>,
+  start: string | undefined,
+  sessionCwd: string,
+): Extract<Messages[number], { role: "system" }> {
+  if (first.sections === undefined && first.content.length > 0) {
+    return first;
+  }
+  return {
+    ...first,
+    sections: {
+      ...first.sections,
+      cwd: start ?? cwdSection(sessionCwd),
+      "change-working-dir": null,
+    },
+  };
+}
+
 /**
  * Present snapshots in the role the active model supports. A snapshot inside the conversation stays in its
  * place. The updates from before the conversation, carried over a compaction or saved before the
@@ -234,14 +253,7 @@ function present(
   if (first === undefined) {
     return body;
   }
-  const lead = {
-    ...first,
-    sections: {
-      ...first.sections,
-      cwd: carried.start ?? cwdSection(sessionCwd),
-      "change-working-dir": null,
-    },
-  };
+  const lead = leadingSystem(first, carried.start, sessionCwd);
   if (carried.update !== undefined) {
     const keptEnd = startsWithSummaryBlock(first)
       ? later.findLastIndex((message) => message.role === "compactionSummary") + 1

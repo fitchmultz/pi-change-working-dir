@@ -13,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { crc32, deflateSync } from "node:zlib";
 import type { BashOperations, ExtensionFactory } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
 import { Check } from "typebox/value";
@@ -43,6 +44,29 @@ function backgroundCommandFactory(value: object): (() => ExtensionFactory) | und
     : undefined;
 }
 const backgroundFactory = backgroundCommandFactory(host);
+
+function widePngBytes(width: number): Buffer {
+  const chunk = (type: string, data: Buffer): Buffer => {
+    const tag = Buffer.from(type, "ascii");
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length, 0);
+    const checksum = Buffer.alloc(4);
+    checksum.writeUInt32BE(crc32(Buffer.concat([tag, data])), 0);
+    return Buffer.concat([length, tag, data, checksum]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(1, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 0;
+  const scanline = Buffer.alloc(1 + width, 0);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(scanline)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), "cwd-bash-")));
 const origin = join(root, "origin");
@@ -206,6 +230,8 @@ try {
         );
         await execute("change_dir", { path: target });
       }
+      await delay(50);
+      await session.abort();
       console.log(
         "ok: real host background child captures selected cwd and completes without a leaked job",
       );
@@ -491,6 +517,172 @@ try {
     assert.equal(context.isProjectTrusted(), false);
   } finally {
     untrusted.session.dispose();
+  }
+
+  // Session in-memory settings and custom agentDir settings override PI_CODING_AGENT_DIR on disk.
+  const memTarget = join(root, "in-memory-target");
+  mkdirSync(memTarget);
+  const inMemoryShell = join(root, "in-memory-shell");
+  writeFileSync(
+    inMemoryShell,
+    '#!/bin/sh\nexport CWD_TEST_SHELL=in-memory\nexec /bin/bash "$@"\n',
+    {
+      mode: 0o700,
+    },
+  );
+  const widePng = widePngBytes(2500);
+  writeFileSync(join(alternate, "wide.png"), widePng);
+  const inMemorySettings = SettingsManager.inMemory({
+    shellPath: inMemoryShell,
+    shellCommandPrefix: "export CWD_TEST_PREFIX=in-memory",
+    images: { autoResize: false },
+  });
+  const inMemoryLoader = new DefaultResourceLoader({
+    ...loaderOptions,
+    cwd: alternate,
+    settingsManager: inMemorySettings,
+  });
+  await inMemoryLoader.reload();
+  assert.deepEqual(inMemoryLoader.getExtensions().errors, []);
+  const inMemorySession = await createAgentSession({
+    cwd: alternate,
+    agentDir: join(root, "unused-agent-dir"),
+    settingsManager: inMemorySettings,
+    resourceLoader: inMemoryLoader,
+    sessionManager: SessionManager.inMemory(alternate),
+  });
+  try {
+    await inMemorySession.session.bindExtensions({
+      mode: "print",
+      onError: (error) => assert.fail(error.error),
+    });
+    const context = inMemorySession.session.extensionRunner.createToolContext(
+      "in-memory",
+      undefined,
+    );
+    const memChangeDir = inMemorySession.session.getToolDefinition("change_dir");
+    const memBash = inMemorySession.session.getToolDefinition("bash");
+    const memRead = inMemorySession.session.getToolDefinition("read");
+    assert.ok(memChangeDir && memBash && memRead, "wrapped tools are registered");
+    await memChangeDir.execute("select-target", { path: memTarget }, undefined, undefined, context);
+    const bashInput = { command: 'printf "%s\\n" "$PWD" "$CWD_TEST_SHELL" "$CWD_TEST_PREFIX"' };
+    await inMemorySession.session.extensionRunner.emitToolCall({
+      type: "tool_call",
+      toolCallId: "mem-bash",
+      toolName: "bash",
+      input: bashInput,
+    });
+    const bashOut = await memBash.execute("mem-bash", bashInput, undefined, undefined, context);
+    assert.equal(
+      bashOut.content[0]?.type === "text" && bashOut.content[0].text.trim(),
+      `${memTarget}\nin-memory\nin-memory`,
+    );
+    const userBashHook = await inMemorySession.session.extensionRunner.emitUserBash({
+      type: "user_bash",
+      command: 'printf "%s\\n" "$PWD" "$CWD_TEST_SHELL"',
+      cwd: alternate,
+      excludeFromContext: true,
+    });
+    assert.ok(userBashHook?.operations, "user_bash operations rebound to selected directory");
+    const userBashOut = await inMemorySession.session.executeBash(
+      'printf "%s\\n" "$PWD" "$CWD_TEST_SHELL"',
+      undefined,
+      { operations: userBashHook.operations, excludeFromContext: true },
+    );
+    assert.equal(userBashOut.output.trim(), `${memTarget}\nin-memory`);
+    const readInput: Record<string, unknown> = { path: join(alternate, "wide.png") };
+    await inMemorySession.session.extensionRunner.emitToolCall({
+      type: "tool_call",
+      toolCallId: "mem-read",
+      toolName: "read",
+      input: readInput,
+    });
+    const readOut = await memRead.execute(
+      "mem-read",
+      { path: join(alternate, "wide.png") },
+      undefined,
+      undefined,
+      context,
+    );
+    const imageBlock = readOut.content.find((block) => block.type === "image");
+    assert.ok(imageBlock, "image block returned");
+    assert.equal(
+      imageBlock.data,
+      widePng.toString("base64"),
+      "images.autoResize: false from pi.getSettings() keeps the original PNG bytes",
+    );
+    console.log(
+      "ok: pi.getSettings() honors in-memory shellPath, shellCommandPrefix, and images.autoResize",
+    );
+  } finally {
+    inMemorySession.session.dispose();
+  }
+
+  const customAgentDir = join(root, "custom-agent-dir");
+  mkdirSync(customAgentDir);
+  const customShell = join(root, "custom-agent-shell");
+  writeFileSync(
+    customShell,
+    '#!/bin/sh\nexport CWD_TEST_SHELL=custom-agent\nexec /bin/bash "$@"\n',
+    { mode: 0o700 },
+  );
+  writeFileSync(
+    join(customAgentDir, "settings.json"),
+    JSON.stringify({
+      shellPath: customShell,
+      shellCommandPrefix: "export CWD_TEST_PREFIX=custom-agent",
+    }),
+  );
+  const customOrigin = join(root, "custom-agent-origin");
+  mkdirSync(customOrigin);
+  const customSettings = SettingsManager.create(customOrigin, customAgentDir);
+  const customLoader = new DefaultResourceLoader({
+    ...loaderOptions,
+    cwd: customOrigin,
+    agentDir: customAgentDir,
+    settingsManager: customSettings,
+  });
+  await customLoader.reload();
+  assert.deepEqual(customLoader.getExtensions().errors, []);
+  const customSession = await createAgentSession({
+    cwd: customOrigin,
+    agentDir: customAgentDir,
+    settingsManager: customSettings,
+    resourceLoader: customLoader,
+    sessionManager: SessionManager.inMemory(customOrigin),
+  });
+  try {
+    await customSession.session.bindExtensions({
+      mode: "print",
+      onError: (error) => assert.fail(error.error),
+    });
+    const context = customSession.session.extensionRunner.createToolContext(
+      "custom-agent",
+      undefined,
+    );
+    const customBash = customSession.session.getToolDefinition("bash");
+    assert.ok(customBash, "bash is registered");
+    const bashInput = { command: 'printf "%s\\n" "$CWD_TEST_SHELL" "$CWD_TEST_PREFIX"' };
+    await customSession.session.extensionRunner.emitToolCall({
+      type: "tool_call",
+      toolCallId: "custom-agent-bash",
+      toolName: "bash",
+      input: bashInput,
+    });
+    const bashOut = await customBash.execute(
+      "custom-agent-bash",
+      bashInput,
+      undefined,
+      undefined,
+      context,
+    );
+    assert.equal(
+      bashOut.content[0]?.type === "text" && bashOut.content[0].text.trim(),
+      "custom-agent\ncustom-agent",
+    );
+    console.log("ok: pi.getSettings() honors custom agentDir settings");
+  } finally {
+    customSession.session.dispose();
   }
 } finally {
   globalThis.fetch = previousFetch;
