@@ -88,8 +88,9 @@ Pi has no checkpoint, Bash-cwd-hook, or file-publisher exports. Branch recovery 
 
 `change_dir` is an ordinary strict-schema, sequential tool. It does not require Astra-only APIs, asynchronous tool jobs, or tool discovery. The extension saves directory snapshots independently of the model.
 
-- The `google-generative-ai`, `google-interactions`, `google-vertex`, and `bedrock-converse-stream` APIs always receive snapshots as user-role context. This keeps the updates out of the leading prompt when Pi folds system messages together.
-- Other models receive snapshots as system updates only if they declare `supportsMidConvoSystemMessages: true`. Otherwise, they receive snapshots as user-role context.
+- The `google-generative-ai`, `google-vertex`, and `bedrock-converse-stream` APIs always receive snapshots as user-role context. This keeps the updates out of the leading prompt when Pi folds system messages together.
+- Models on `google-interactions` receive system-role updates when `compat.supportsMidConvoSystemMessages` is `true`. Otherwise, they receive user-role updates, as on `google-ai-plan`. Fitch Pi builds with native Gemini Interactions support for mid-conversation system messages send these system-role updates as `system_input` steps.
+- Other models receive system-role updates only when `compat.supportsMidConvoSystemMessages` is `true`. Otherwise, they receive user-role updates.
 
 Pi's Bedrock Converse adapter owns folding adjacent messages with the same role into one turn ([fitchmultz/pi#507](https://github.com/fitchmultz/pi/pull/507), PIF-220). Bedrock models that reject adjacent user turns require a Pi build containing that adapter fix (included in `fitchmultz/pi` from `09468c418`; official Pi 1.8.0 still sends adjacent user turns separately).
 
