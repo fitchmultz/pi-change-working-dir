@@ -28,6 +28,7 @@ jobs:
     with:
       official-version: ${{ needs.plan.outputs.official-version }}
       fork-ref: ${{ needs.plan.outputs.fork-ref }}
+      release-qualification: true
 
   publish:
     needs: [plan, checks]

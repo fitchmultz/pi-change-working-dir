@@ -15,6 +15,10 @@ on:
         description: Maintained fork commit resolved for this run; blank resolves main
         type: string
         default: ""
+      release-qualification:
+        description: True when called from npm-release.yml to qualify a release commit
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,7 +30,7 @@ concurrency:
 jobs:
   compatibility:
     if: >-
-      github.event_name != 'push' ||
+      inputs.release-qualification == true || github.event_name != 'push' ||
       !startsWith(github.event.head_commit.message, 'chore(release): ')
     uses: fitchmultz/.github/.github/workflows/pi-compatibility.yml@main
     with:
