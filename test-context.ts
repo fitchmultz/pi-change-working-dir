@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { mock } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { AssistantMessage, Message, ToolResultMessage } from "@earendil-works/pi-ai";
 import type {
@@ -143,13 +144,8 @@ function asOpaqueHeadContext(
   ];
 }
 const manager = SessionManager.inMemory(cwd);
-const getBranch = manager.getBranch.bind(manager);
-manager.getBranch = (...args) => {
-  if (presenting) {
-    presentationBranches++;
-  }
-  return getBranch(...args);
-};
+const getBranchSpy = mock.method(manager, "getBranch");
+let branchCallsAtPresentStart = 0;
 const buildProjection = manager.buildSessionProjection.bind(manager);
 manager.buildSessionProjection = (...args) => {
   if (presenting) {
@@ -209,6 +205,7 @@ const factory: ExtensionFactory = (pi) => {
   let originalMessages: unknown, originalCopy: unknown;
   pi.on("context_with_system", (event) => {
     presenting = true;
+    branchCallsAtPresentStart = getBranchSpy.mock.callCount();
     const hostMessages =
       summaryBlockKept === undefined
         ? event.messages
@@ -231,6 +228,7 @@ const factory: ExtensionFactory = (pi) => {
   const record = registerCwdContext(pi, () => active);
   pi.on("context_with_system", () => {
     presenting = false;
+    presentationBranches += getBranchSpy.mock.callCount() - branchCallsAtPresentStart;
     assert.deepEqual(originalMessages, originalCopy);
   });
   const restore = (ctx: ExtensionContext) => {
