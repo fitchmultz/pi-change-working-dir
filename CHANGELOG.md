@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 - 2026-12-04
 
 - Raise the tested Pi floor to 1.8.0.
 - Preserve the leading prompt when `change_dir` runs on Gemini, Bedrock, or another model that folds system messages into the prompt. Send directory changes and restore notices in place as user-role context on those models, and keep system updates on models that support them.
