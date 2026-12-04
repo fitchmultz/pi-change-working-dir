@@ -1,6 +1,6 @@
 {
   "name": "@fitchmultz/pi-change-working-dir",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Let Pi agents change their working directory mid-session (worktrees, monorepos) without restarting.",
   "keywords": [
     "pi-extension",
