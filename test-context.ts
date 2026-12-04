@@ -1035,20 +1035,24 @@ try {
   await session.prompt("switch to a model with mid-conversation system messages");
   assert.deepEqual(cwdTrail(current()), [cwd, next]);
   assert.equal(leading(current()).prompt, geminiStart.prompt);
-  await session.setModel({
-    ...gemini,
-    api: "google-interactions",
-    compat: { supportsMidConvoSystemMessages: true },
-  });
-  await session.prompt("return to Gemini through google-interactions");
-  assert.deepEqual(
-    leading(collapsed()),
-    geminiStart,
-    "google-interactions keeps the leading prompt",
-  );
-  prefix(geminiChanged, collapsed());
+  const midConversationSystem = { supportsMidConvoSystemMessages: true };
+  for (const fallbackModel of [
+    {
+      ...gemini,
+      api: "google-interactions",
+      compat: { supportsMidConvoSystemMessages: false },
+    },
+    { ...gemini, api: "google-generative-ai", compat: midConversationSystem },
+    { ...gemini, api: "google-vertex", compat: midConversationSystem },
+  ]) {
+    await session.setModel(fallbackModel);
+    await session.prompt(`continue on ${fallbackModel.api} with user-role updates`);
+    assert.deepEqual(cwdTrail(current()), [cwd], fallbackModel.api);
+    assert.deepEqual(leading(collapsed()), geminiStart, fallbackModel.api);
+    prefix(geminiChanged, collapsed());
+  }
   checks.push(
-    "Gemini keeps its exact collapsed prefix across change_dir and a switch to google-interactions; capable models get the same snapshot as a system delta",
+    "Gemini's user-role update survives model switches to google-interactions without system support, google-generative-ai, and google-vertex",
   );
 
   // Journals written before the fix can have a native cwd patch alongside the saved snapshot.
@@ -1088,6 +1092,31 @@ try {
   } finally {
     renameSync(hidden, next);
   }
+
+  session.dispose();
+  manager.newSession();
+  session = await makeSession("startup", true);
+  await session.setModel({
+    ...gemini,
+    api: "google-interactions",
+    compat: midConversationSystem,
+  });
+  await session.prompt(`/cwd ${next}`);
+  await session.prompt("start in B on Gemini Interactions");
+  const interactionsStart = current();
+  const interactionsHead = item(interactionsStart, 0);
+  assert.equal(interactionsHead.role, "system");
+  assert.equal(interactionsHead.sections?.cwd, `<cwd>\n${next}\n</cwd>`);
+  await session.prompt(`/cwd ${third}`);
+  await session.prompt("continue in C on Gemini Interactions");
+  prefix(interactionsStart);
+  const interactionsUpdate = current()
+    .slice(interactionsStart.length)
+    .find((message) => message.role === "system");
+  assert.equal(interactionsUpdate?.sections?.cwd, `<cwd>\n${third}\n</cwd>`);
+  checks.push(
+    "Gemini Interactions with system support pins the initial cwd and sends later changes in system sections",
+  );
 
   session.dispose();
   manager.newSession();
