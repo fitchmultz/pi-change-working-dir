@@ -64,7 +64,10 @@ globalThis.fetch = async () => {
   throw new Error("Context tests must not make network requests");
 };
 const model = structuredClone(aiProvidersAll.getBuiltinModel("openai", "gpt-6-astra"));
-const gemini = aiProvidersAll.getBuiltinModel("google", "gemini-4-argon");
+const gemini = {
+  ...aiProvidersAll.getBuiltinModel("google", "gemini-4-argon"),
+  api: "google-generative-ai" as const,
+};
 const bedrock = aiProvidersAll.getBuiltinModel("amazon-bedrock", "anthropic.claude-sonnet-4-6");
 const selectedType = "test:selected-cwd",
   contextType = "change-working-dir:context";
