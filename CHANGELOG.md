@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.2 - 2026-12-04
+
+<!-- npm-release:unreleased:start -->
+<!-- npm-release:unreleased:end -->
+
+- test: pin google-generative-ai API on legacy Gemini context fixture (#81) ([7ea8464](https://github.com/fitchmultz/pi-change-working-dir/commit/7ea8464690cb60bc2212df0213e39bb78ff4d4aa))
+
+### What's Changed
+
+- test: pin google-generative-ai API on legacy Gemini context fixture by @fitchmultz in https://github.com/fitchmultz/pi-change-working-dir/pull/81
+- perf: read session branch metadata without hydrating archived images by @fitchmultz in https://github.com/fitchmultz/pi-change-working-dir/pull/82
+
+**Full Changelog**: https://github.com/fitchmultz/pi-change-working-dir/compare/v0.6.1...v0.6.2
+
 ## 0.6.1 - 2026-12-04
 
 - Raise the tested Pi floor to 1.8.0.
