@@ -2,6 +2,7 @@ import type {
   ContextWithSystemEvent,
   ExtensionAPI,
   ExtensionContext,
+  SessionEntry,
 } from "@earendil-works/pi-coding-agent";
 import { isRecord } from "./native-paths.ts";
 
@@ -147,7 +148,15 @@ function refreshPrefix(cache: PrefixCache | undefined, ctx: ExtensionContext): P
   return { manager: ctx.sessionManager, leaf, carried };
 }
 
-type Branch = ReturnType<ExtensionContext["sessionManager"]["getBranch"]>;
+type Branch = SessionEntry[];
+
+type DeferredBranchManager = {
+  getBranch: (fromId?: string, options?: { images: "defer" }) => SessionEntry[];
+};
+
+export function getDeferredBranch(manager: DeferredBranchManager): SessionEntry[] {
+  return manager.getBranch(undefined, { images: "defer" });
+}
 
 /**
  * The directory section the journal started with: the one its first system message recorded.
@@ -187,8 +196,8 @@ function updateBefore(branch: Branch, cutoff: string | null): DirectoryUpdate | 
  * its own update.
  */
 function carriedFrom(ctx: ExtensionContext): Carried {
-  const branch = ctx.sessionManager.getBranch();
-  const first = ctx.sessionManager.buildSessionProjection().entries[0]?.sourceEntry;
+  const branch = getDeferredBranch(ctx.sessionManager);
+  const first = branch.findLast((entry) => entry.type === "compaction");
   return {
     start: startSection(branch, ctx.cwd),
     update: first?.type === "compaction" ? updateBefore(branch, first.firstKeptEntryId) : undefined,
@@ -329,7 +338,7 @@ export function registerCwdContext(
   return (ctx, cwd, record) => {
     const notice = record.kind === "restore" ? record.notice : undefined;
     if (record.kind === "restore") {
-      const branch = ctx.sessionManager.getBranch();
+      const branch = getDeferredBranch(ctx.sessionManager);
       const start = startSection(branch, ctx.cwd) ?? cwdSection(ctx.cwd);
       if (shouldSuppress(latestSnapshot(branch), cwd, notice, start)) {
         return;

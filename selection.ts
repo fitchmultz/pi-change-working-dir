@@ -1,7 +1,7 @@
 import { isAbsolute } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { replaceControlCharacters } from "@earendil-works/pi-tui";
-import { registerCwdContext } from "./cwd-context.ts";
+import { getDeferredBranch, registerCwdContext } from "./cwd-context.ts";
 import { accessibleDirectory, escapeControl, operationPath, tildify } from "./native-paths.ts";
 
 const ENTRY_TYPE = "change-working-dir";
@@ -99,9 +99,9 @@ function invalidSavedDir(dir: unknown): boolean {
 
 /** Restore the branch's persisted selection, reporting an invalid or unavailable state. */
 function restoreFromEntry(ctx: ExtensionContext): RestoredSelection {
-  const entry = ctx.sessionManager
-    .getBranch()
-    .findLast((item) => item.type === "custom" && item.customType === ENTRY_TYPE);
+  const entry = getDeferredBranch(ctx.sessionManager).findLast(
+    (item) => item.type === "custom" && item.customType === ENTRY_TYPE,
+  );
   const custom = entry?.type === "custom" ? entry : undefined;
   const data: unknown = custom === undefined ? undefined : custom.data;
   const saved = savedSelection(custom, data);

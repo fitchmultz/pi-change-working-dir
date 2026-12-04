@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { mock } from "node:test";
 import { pathToFileURL } from "node:url";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
@@ -555,7 +556,16 @@ try {
   // Unavailable saved selections emit sanitized warning notices when UI is active.
   await uiRun.session.prompt(`/cwd ${vanished}`);
   rmSync(vanished, { recursive: true });
+  const getBranch = mock.method(uiRun.session.sessionManager, "getBranch");
   await uiRun.session.reload();
+  const deferredReads = getBranch.mock.calls
+    .map((call) => Array.from(call.arguments))
+    .filter((args) => args.length === 2);
+  assert.deepEqual(deferredReads, [
+    [undefined, { images: "defer" }],
+    [undefined, { images: "defer" }],
+  ]);
+  getBranch.mock.restore();
   const restoreWarning = notices.at(-1);
   assert.ok(restoreWarning, "reload emits a fallback warning notice");
   assert.equal(restoreWarning.type, "warning");

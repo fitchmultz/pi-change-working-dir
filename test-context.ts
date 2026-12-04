@@ -538,6 +538,11 @@ try {
     1,
   );
   assert.ok(!current().some((message) => message.role === "toolResult"));
+  assert.equal(
+    presentationProjections,
+    0,
+    "cwd presentation never builds a full session projection",
+  );
   checks.push("native summary-free retain-none compaction preserves the effective fallback");
   assert.deepEqual(snapshots(), historicalSnapshots);
   assert.equal(restores, restoredAt);
