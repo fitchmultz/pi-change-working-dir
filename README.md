@@ -1,5 +1,7 @@
 # pi-change-working-dir
 
+> **Archived:** Active maintenance moved into [fitchmultz/pi](https://github.com/fitchmultz/pi) (`builtin:change-working-dir`). Existing npm releases remain published.
+
 Change the working directory in [Pi](https://github.com/fitchmultz/pi) without a restart. Move between Git worktrees or monorepo directories in the same session.
 
 ![A directory change selects a worktree for subsequent file and shell tools, while the original project's settings, instructions, and session storage stay in place.](.github/readme/directory-flow.png)
