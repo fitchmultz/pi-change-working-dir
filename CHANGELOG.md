@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.3 - 2026-12-05
+
+<!-- npm-release:unreleased:start -->
+<!-- npm-release:unreleased:end -->
+
+- docs: add archive notice pointing to active home (#83) ([6ac5eac](https://github.com/fitchmultz/pi-change-working-dir/commit/6ac5eac5dcdbaf43aee843d51bc75493480f2d86))
+
+### What's Changed
+
+- docs: add archive notice by @fitchmultz in https://github.com/fitchmultz/pi-change-working-dir/pull/83
+
+**Full Changelog**: https://github.com/fitchmultz/pi-change-working-dir/compare/v0.6.2...v0.6.3
+
 ## 0.6.2 - 2026-12-04
 
 <!-- npm-release:unreleased:start -->
